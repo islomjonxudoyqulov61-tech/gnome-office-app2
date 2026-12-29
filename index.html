@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Офис Гномиков — Telegram Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #0f111a);
+    --card: var(--tg-theme-secondary-bg-color, #171a26);
+    --text: var(--tg-theme-text-color, #e6e9f2);
+    --muted: var(--tg-theme-hint-color, #8a92b2);
+    --accent: var(--tg-theme-button-color, #e1306c);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 12px 12px 28px; min-height: 100vh; }
+
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; padding: 4px 2px;
+  }
+  .header h1 { font-size: 17px; display: flex; align-items: center; gap: 6px; }
+  .live-badge {
+    font-size: 10px; font-weight: 700; color: #4ade80;
+    background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.35);
+    padding: 3px 8px; border-radius: 20px;
+  }
+
+  /* Вкладки навигации */
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--card); padding: 4px; border-radius: 12px; margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    background: transparent; color: var(--muted); border: none; padding: 8px 4px;
+    font-size: 12px; font-weight: 600; border-radius: 9px; cursor: pointer;
+  }
+  .tab.active { background: var(--accent); color: var(--accent-text); }
+
+  /* KPI карточки */
+  .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px;
+  }
+  .kpi .val { font-size: 24px; font-weight: 800; line-height: 1.1; }
+  .kpi .lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Блок аналитики */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px; margin-bottom: 12px;
+  }
+  .card-title { font-size: 13px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+  .bar-row { margin-bottom: 9px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-head { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
+  .bar-track { height: 7px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 10px; }
+
+  /* Список гномиков */
+  .gnome-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+  }
+  .gnome-item:last-child { border-bottom: none; }
+  .gnome-left { display: flex; align-items: center; gap: 9px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 13px; font-weight: 700; color: #0f172a;
+  }
+  .gnome-name { font-size: 13px; font-weight: 600; }
+  .gnome-role { font-size: 10.5px; color: var(--muted); }
+  .gnome-status { font-size: 10.5px; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.06); }
+
+  /* Канбан */
+  .task-card {
+    background: rgba(255,255,255,0.04); border-left: 3px solid #38bdf8;
+    border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; font-size: 12px; line-height: 1.4;
+  }
+  .task-meta { font-size: 10px; color: var(--muted); margin-bottom: 3px; display: flex; justify-content: space-between; }
+
+  /* Форма новой задачи */
+  .input-box { display: flex; gap: 8px; margin-top: 6px; }
+  input {
+    flex: 1; background: rgba(0,0,0,0.22); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 13px; outline: none;
+  }
+  .send-btn {
+    background: var(--accent); color: var(--accent-text); border: none;
+    border-radius: 10px; padding: 0 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏢 Офис Гномиков</h1>
+  <span class="live-badge">● LIVE • 12 агентов</span>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('stats', this)">📊 Сводка</button>
+  <button class="tab" onclick="switchTab('team', this)">👥 Команда</button>
+  <button class="tab" onclick="switchTab('kanban', this)">📋 Задачи</button>
+</div>
+
+<!-- ВКЛАДКА 1: СТАТИСТИКА И АНАЛИТИКА -->
+<div id="tab-stats">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="val" id="kpiDone" style="color:#4ade80;">0</div><div class="lbl">Задач выполнено</div></div>
+    <div class="kpi"><div class="val" id="kpiSaved" style="color:#e879f9;">0</div><div class="lbl">Речь в кэше (TTS)</div></div>
+    <div class="kpi"><div class="val" id="kpiArgs" style="color:#fb7185;">0</div><div class="lbl">Споров за смену</div></div>
+    <div class="kpi"><div class="val" id="kpiCoffee" style="color:#fbbf24;">0</div><div class="lbl">Кофе-пауз</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>📈 Загрузка отделов</span>
+      <span style="font-size:10px;color:var(--muted);" id="lastSync">Демо-данные</span>
+    </div>
+    <div id="analyticsBars"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>🚀 Быстрая задача в офис</span></div>
+    <div class="input-box">
+      <input id="quickTaskInput" placeholder="Например: Сценарий Reels про..." />
+      <button class="send-btn" onclick="sendTaskToBot()">Пуск</button>
+    </div>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 2: КОМАНДА (12 ГНОМИКОВ) -->
+<div id="tab-team" class="hidden">
+  <div class="card">
+    <div class="card-title"><span>Все сотрудники (12)</span></div>
+    <div id="teamList"></div>
+  </div>
+</div>
+
+<!-- ВКЛАДКА 3: КАНБАН И ОТЧЁТЫ -->
+<div id="tab-kanban" class="hidden">
+  <div class="card">
+    <div class="card-title"><span>⏳ В работе</span></div>
+    <div id="doingList"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span>✅ Готово</span></div>
+    <div id="doneList"></div>
+  </div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+// Сюда позже вставим твой Webhook URL из n8n (или Cloudflare), чтобы данные тянулись в реальном времени!
+const CLOUD_API_URL = '';
+
+const DEFAULT_DATA = {
+  stats: { totalDone: 14, savedClips: 6, argsCount: 2, coffeeBreaks: 9 },
+  agents: [
+    { name: 'Директор', role: 'Управление', color: '#f59e0b', status: 'Контроль', load: 82 },
+    { name: 'Продюсер', role: 'Контент-план', color: '#a78bfa', status: 'На месте', load: 64 },
+    { name: 'Сценарист', role: 'Reels и хуки', color: '#fb923c', status: 'Пишет сценарий', load: 91 },
+    { name: 'Копирайтер', role: 'Тексты и посты', color: '#38bdf8', status: 'На месте', load: 73 },
+    { name: 'Аналитик', role: 'Тренды и охваты', color: '#4ade80', status: 'Считает охваты', load: 68 },
+    { name: 'Монтажёр', role: 'Монтаж видео', color: '#f43f5e', status: 'В работе', load: 79 },
+    { name: 'Сторисмейкер', role: 'Сторис и прогревы', color: '#ec4899', status: 'На месте', load: 55 },
+    { name: 'Дизайнер', role: 'Обложки и стиль', color: '#2dd4bf', status: 'Делает обложку', load: 84 },
+    { name: 'Таргетолог', role: 'Реклама и бюджет', color: '#facc15', status: 'На месте', load: 49 },
+    { name: 'Комьюнити', role: 'Директ и комменты', color: '#60a5fa', status: 'Отвечает', load: 60 },
+    { name: 'Ревизор', role: 'Проверка и речь', color: '#e879f9', status: 'Проверяет TTS', load: 88 },
+    { name: 'Модератор', role: 'Чистка и порядок', color: '#94a3b8', status: 'На месте', load: 41 }
+  ],
+  doing: [
+    { agent: 'Сценарист', color: '#fb923c', task: 'Написать 3 хука для нового Reels про ИИ-офис' }
+  ],
+  done: [
+    { agent: 'Копирайтер', color: '#38bdf8', task: 'Описание к Reels и 2 сторис', result: 'Готово, текст прошёл проверку Ревизора.' },
+    { agent: 'Дизайнер', color: '#2dd4bf', task: 'Идея обложки для поста', result: 'Контрастный фон + крупный заголовок в 3 слова.' }
+  ]
+};
+
+function render(data) {
+  document.getElementById('kpiDone').textContent = data.stats.totalDone;
+  document.getElementById('kpiSaved').textContent = data.stats.savedClips;
+  document.getElementById('kpiArgs').textContent = data.stats.argsCount;
+  document.getElementById('kpiCoffee').textContent = data.stats.coffeeBreaks;
+
+  document.getElementById('analyticsBars').innerHTML = data.agents.slice(0, 6).map(a => `
+    <div class="bar-row">
+      <div class="bar-head"><span>${a.name}</span><span style="color:var(--muted);">${a.load}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${a.load}%;background:${a.color};"></div></div>
+    </div>
+  `).join('');
+
+  document.getElementById('teamList').innerHTML = data.agents.map(a => `
+    <div class="gnome-item">
+      <div class="gnome-left">
+        <div class="avatar" style="background:${a.color}">${a.name[0]}</div>
+        <div>
+          <div class="gnome-name">${a.name}</div>
+          <div class="gnome-role">${a.role}</div>
+        </div>
+      </div>
+      <span class="gnome-status">${a.status}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('doingList').innerHTML = data.doing.length
+    ? data.doing.map(t => `<div class="task-card" style="border-left-color:${t.color}"><div class="task-meta"><b>${t.agent}</b><span>В работе</span></div><div>${t.task}</div></div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted);">Активных задач нет</div>';
+
+  document.getElementById('doneList').innerHTML = data.done.length
+    ? data.done.map(t => `<div class="task-card" style="border-left-color:${t.color}"><div class="task-meta"><b>${t.agent}</b><span>✓ Готово</span></div><div><b>${t.task}</b><br><span style="color:var(--muted);">${t.result || ''}</span></div></div>`).join('')
+    : '<div style="font-size:12px;color:var(--muted);">Пока пусто</div>';
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['stats', 'team', 'kanban'].forEach(id => {
+    document.getElementById('tab-' + id).classList.toggle('hidden', id !== name);
+  });
+}
+
+function sendTaskToBot() {
+  const input = document.getElementById('quickTaskInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  if (tg) {
+    tg.sendData(JSON.stringify({ action: 'new_task', text }));
+    tg.showAlert(`Задача «${text}» отправлена в офис!`);
+  } else {
+    alert(`Внутри Telegram задача «${text}» уйдёт напрямую боту и гномикам.`);
+  }
+}
+
+async function loadLiveOffice() {
+  if (!CLOUD_API_URL) {
+    render(DEFAULT_DATA);
+    return;
+  }
+  try {
+    const res = await fetch(CLOUD_API_URL);
+    const data = await res.json();
+    render(data);
+    document.getElementById('lastSync').textContent = 'Обновлено только что';
+  } catch (e) {
+    render(DEFAULT_DATA);
+  }
+}
+
+loadLiveOffice();
+</script>
+</body>
+</html>
