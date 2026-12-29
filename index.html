@@ -404,4 +404,65 @@
 
           cctx.fillStyle = '#6d4c2c';
           drawRoundedRect(cctx, 790, 42, 165, 50, 8); cctx.fill();
-          cctx.fillS
+          cctx.fillStyle = '#334155';
+          drawRoundedRect(cctx, 845, 48, 42, 34, 5); cctx.fill();
+          cctx.fillStyle = '#f8fafc';
+          cctx.beginPath(); cctx.arc(905, 66, 7, 0, Math.PI * 2); cctx.fill();
+
+          cctx.fillStyle = camNight ? '#1e293b' : '#f8fafc';
+          cctx.strokeStyle = '#64748b'; cctx.lineWidth = 4;
+          drawRoundedRect(cctx, 45, 36, 195, 120, 8); cctx.fill(); cctx.stroke();
+
+          for (var m = 0; m < camAgents.length; m++) {
+            var ag = camAgents[m];
+            var w = ag.id === 'director' ? 185 : 140, h = 44;
+            var lx = ag.deskX - w / 2, ly = ag.deskY - h / 2 + (ag.id === 'director' ? 30 : -26);
+            cctx.fillStyle = ag.id === 'director' ? '#7c4d2b' : (ag.id === 'reviewer' ? '#6b21a8' : '#a67a4e');
+            cctx.strokeStyle = '#3e2723'; cctx.lineWidth = 2;
+            drawRoundedRect(cctx, lx, ly, w, h, 7); cctx.fill(); cctx.stroke();
+            cctx.fillStyle = ag.color; cctx.fillRect(ag.deskX - 18, ly + 10, 36, 10);
+          }
+
+          var sorted = camAgents.slice().sort(function(p, q) { return p.y - q.y; });
+          for (var n = 0; n < sorted.length; n++) {
+            var g = sorted[n];
+            var s = g.id === 'director' ? 1.25 : 1.08;
+            var moving = Math.hypot(g.tx - g.x, g.ty - g.y) > 4;
+            var hop = Math.abs(Math.sin(g.bounce)) * (moving ? 5 : 1.2);
+            var px = g.x, py = g.y - hop;
+            cctx.save(); cctx.translate(px, py);
+            cctx.fillStyle = 'rgba(0,0,0,0.32)';
+            cctx.beginPath(); cctx.ellipse(0, hop + 8 * s, 11 * s, 4.5 * s, 0, 0, Math.PI * 2); cctx.fill();
+            if (g.id === selectedCamAgent) {
+              cctx.strokeStyle = g.color; cctx.lineWidth = 2.5;
+              cctx.beginPath(); cctx.ellipse(0, hop + 8 * s, 17 * s, 7 * s, 0, 0, Math.PI * 2); cctx.stroke();
+            }
+            cctx.fillStyle = g.color;
+            drawRoundedRect(cctx, -9 * s, -6 * s, 18 * s, 14 * s, 5 * s); cctx.fill();
+            cctx.scale(g.facing, 1);
+            cctx.fillStyle = '#fde0c2'; cctx.beginPath(); cctx.arc(0, -11 * s, 7 * s, 0, Math.PI * 2); cctx.fill();
+            cctx.fillStyle = '#f8fafc'; cctx.beginPath(); cctx.moveTo(-6 * s, -8 * s); cctx.quadraticCurveTo(0, 1.5 * s, 6 * s, -8 * s); cctx.closePath(); cctx.fill();
+            cctx.fillStyle = g.hat; cctx.beginPath(); cctx.moveTo(-9.5 * s, -14.5 * s); cctx.lineTo(0, -30 * s); cctx.lineTo(9.5 * s, -14.5 * s); cctx.closePath(); cctx.fill();
+            cctx.fillStyle = '#fff'; cctx.beginPath(); cctx.arc(0, -30 * s, 2.4 * s, 0, Math.PI * 2); cctx.fill();
+            cctx.restore();
+
+            if (g.bubbleTimer > 0 && g.bubble) {
+              cctx.font = 'bold 11px system-ui';
+              var tw = cctx.measureText(g.bubble).width;
+              cctx.fillStyle = '#0f172a'; cctx.strokeStyle = g.color; cctx.lineWidth = 1.6;
+              drawRoundedRect(cctx, px - tw / 2 - 7, py - 50 * s, tw + 14, 20, 6); cctx.fill(); cctx.stroke();
+              cctx.fillStyle = '#f8fafc'; cctx.textAlign = 'center';
+              cctx.fillText(g.bubble, px, py - 50 * s + 13.5);
+            }
+          }
+          cctx.restore();
+        }
+      }
+    } catch (err) {}
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
