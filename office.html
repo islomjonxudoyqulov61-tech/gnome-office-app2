@@ -1,1358 +1,388 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Офис Гномиков — Умная 2D-студия (12 гномиков + Ревизор)</title>
+<title>Офис Гномиков — Завод Reels (5 агентов)</title>
 <style>
   :root {
     --bg: #0f111a;
     --panel: #171a26;
-    --border: #2a2f45;
+    --border: rgba(255,255,255,0.08);
     --text: #e6e9f2;
     --muted: #8a92b2;
     --accent: #e1306c;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  header {
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    padding: 8px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  header h1 { font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
-  .header-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .badge {
-    font-size: 11px;
-    background: #23283d;
-    color: #f4a4c0;
-    padding: 4px 10px;
-    border-radius: 20px;
-    border: 1px solid #4d263a;
-  }
-  .btn-top {
-    font-size: 11.5px;
-    background: #22273a;
-    color: #e6e9f2;
-    border: 1px solid var(--border);
-    padding: 5px 9px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 600;
-  }
-  .btn-top.active { background: #1e3a5f; border-color: #38bdf8; color: #bae6fd; }
-  .btn-top.tts-on { background: #1f3a2e; border-color: #22c55e; color: #bbf7d0; }
-  .btn-top:hover { filter: brightness(1.12); }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
-  .main {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 1fr 375px;
-    min-height: 0;
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--border);
   }
-  .room-wrap {
-    position: relative;
-    background: #181c24;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
-  .sidebar {
-    background: var(--panel);
-    border-left: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 16px; font-weight: 700; }
+  .badge { font-size: 11px; color: #4ade80; background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3); padding: 3px 9px; border-radius: 20px; }
 
-  .monitor-panel {
-    background: #0c101b;
-    border-bottom: 1px solid var(--border);
-    padding: 9px 12px;
-  }
-  .monitor-title {
-    font-size: 10.5px;
-    color: #38bdf8;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    margin-bottom: 7px;
-    display: flex;
-    justify-content: space-between;
-  }
-  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-  .kpi {
-    background: #141927;
-    border: 1px solid #242c44;
-    border-radius: 8px;
-    padding: 5px;
-    text-align: center;
-  }
-  .kpi .num { font-size: 14px; font-weight: 700; }
-  .kpi .lbl { font-size: 8.5px; color: var(--muted); }
-
-  .agent-list {
-    padding: 7px 9px;
-    border-bottom: 1px solid var(--border);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 5px;
-    max-height: 175px;
-    overflow-y: auto;
-  }
-  .agent-card {
-    background: #1f2436;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 7px;
-    cursor: pointer;
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: rgba(255,255,255,0.06); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
     transition: 0.15s;
   }
-  .agent-card.active, .agent-card:hover { border-color: var(--accent); background: #2a2235; }
-  .agent-card .name { font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
-  .agent-card .status { font-size: 9.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .btn:hover { background: rgba(255,255,255,0.12); }
+  .btn.active { background: #1e3a5f; border-color: #38bdf8; color: #bae6fd; }
+  .btn.amb-on { background: rgba(74,222,128,0.18); border-color: #4ade80; color: #bbf7d0; }
 
-  .log {
-    flex: 1;
-    overflow-y: auto;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .msg {
-    background: #202538;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 8px 10px;
-    font-size: 12px;
-    line-height: 1.45;
-  }
-  .msg.user { background: #3d1d34; border-color: #7a315d; align-self: flex-end; }
-  .msg .sender { font-size: 10px; font-weight: 700; margin-bottom: 2px; opacity: 0.9; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .dl-btn {
-    background: #2a314a;
-    border: 1px solid #3c4668;
-    color: #93c5fd;
-    border-radius: 5px;
-    font-size: 9.5px;
-    padding: 1px 6px;
-    cursor: pointer;
-  }
-  .dl-btn:hover { background: #374162; }
+  .main { flex: 1; display: grid; grid-template-columns: 1fr 290px; min-height: 0; }
+  @media (max-width: 820px) { .main { grid-template-columns: 1fr; grid-template-rows: 1fr 210px; } }
 
-  .composer {
-    padding: 9px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    background: #131622;
-  }
-  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
-  .chip {
-    font-size: 10px;
-    padding: 3px 7px;
-    border-radius: 10px;
-    background: #22273a;
-    border: 1px solid var(--border);
-    color: #d6dbea;
-    cursor: pointer;
-  }
-  .chip.chain { background: #2e1d4a; border-color: #8b5cf6; color: #ddd6fe; }
-  .chip:hover { background: #31253a; border-color: var(--accent); }
-  .input-row { display: flex; gap: 6px; align-items: stretch; }
-  input, select {
-    background: #1b2030;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text);
-    padding: 8px 10px;
-    font-size: 12.5px;
-    outline: none;
-  }
-  input { flex: 1; min-width: 0; }
-  input:focus, select:focus { border-color: var(--accent); }
-  button.send-btn {
-    background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af);
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    padding: 0 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .icon-btn {
-    background: #22273a;
-    border: 1px solid var(--border);
-    color: #fff;
-    border-radius: 8px;
-    font-size: 15px;
-    padding: 0 10px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  .icon-btn.on { background: #1e3a2f; border-color: #22c55e; }
-  #micBtn.listening { background: #e11d48; border-color: #fb7185; animation: pulse 1.2s infinite; }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(225,29,72,0.6); }
-    70% { box-shadow: 0 0 0 8px rgba(225,29,72,0); }
-    100% { box-shadow: 0 0 0 0 rgba(225,29,72,0); }
-  }
-  .voice-hint { font-size: 10px; color: var(--muted); min-height: 13px; }
+  .stage { position: relative; background: #121520; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
 
-  .modal-bg {
-    position: fixed; inset: 0; background: rgba(5, 7, 15, 0.72);
-    display: none; align-items: center; justify-content: center; z-index: 50;
+  .sidebar {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
   }
-  .modal-bg.open { display: flex; }
-  .modal {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
-    width: min(94vw, 560px); max-height: 85vh; overflow-y: auto;
-    padding: 16px; display: flex; flex-direction: column; gap: 10px;
-  }
-  .modal h2 { font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
-  .voice-row {
-    background: #1d2233; border: 1px solid var(--border); border-radius: 10px;
-    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
-  }
-  .voice-row-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; }
-  .voice-row-controls { display: grid; grid-template-columns: 1fr 1fr 56px 56px auto; gap: 5px; align-items: center; }
-  .mini-label { font-size: 9.5px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
-  .mini-btn {
-    background: #2b324a; color: #fff; border: 1px solid var(--border);
-    border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 12px;
-  }
-  .mini-btn:hover { border-color: var(--accent); }
+  .sec-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
-  .kanban-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .kanban-col { background: #121521; border: 1px solid var(--border); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
-  .kanban-col h3 { font-size: 12px; margin-bottom: 2px; }
-  .k-card { background: #1f2436; border-left: 3px solid #38bdf8; border-radius: 6px; padding: 7px 8px; font-size: 11.5px; line-height: 1.4; }
-  .k-card .k-head { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 700; margin-bottom: 3px; }
-  .k-copy { background: #2c334d; color: #e2e8f0; border: none; border-radius: 4px; padding: 2px 6px; font-size: 10px; cursor: pointer; }
-  .k-copy:hover { background: #3b4466; }
-
-  @media (max-width: 860px) {
-    .main { grid-template-columns: 1fr; grid-template-rows: 48% 52%; }
-    .sidebar { border-left: none; border-top: 1px solid var(--border); }
-    .kanban-cols { grid-template-columns: 1fr; }
-    .voice-row-controls { grid-template-columns: 1fr 1fr; }
+  .agent-card {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; cursor: pointer; transition: 0.15s;
   }
+  .agent-card:hover, .agent-card.selected { border-color: #38bdf8; background: rgba(56,189,248,0.08); }
+  .agent-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .agent-name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .agent-role { font-size: 11px; color: var(--muted); }
+  .agent-status { font-size: 11px; color: #e2e8f0; margin-top: 5px; }
+
+  .log-box {
+    background: rgba(0,0,0,0.24); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; font-size: 11.5px; line-height: 1.45;
+    color: var(--muted); max-height: 150px; overflow-y: auto;
+  }
+  .log-box div { margin-bottom: 6px; }
+  .log-box b { color: var(--text); }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>🏢 Офис Гномиков • 12 агентов + Ревизор</h1>
-  <div class="header-controls">
-    <button class="btn-top tts-on" id="ttsModeBtn" onclick="toggleGeminiTts()">✨ Gemini TTS</button>
-    <button class="btn-top" id="nightBtn" onclick="toggleNight()">🌙 Ночь</button>
-    <button class="btn-top" onclick="openKanbanModal()">📋 Канбан</button>
-    <button class="btn-top" onclick="openApiModal()">🔑 API</button>
-    <button class="btn-top" onclick="openVoiceModal()">⚙️ Голоса</button>
-    <button class="btn-top" onclick="triggerArgument()">😤 Поспорить</button>
-    <button class="btn-top" title="Сбросить историю и статистику" onclick="resetState()">🗑</button>
-    <span class="badge" id="aiBadge">ИИ: Локальный</span>
+<div class="topbar">
+  <div class="brand">
+    <h1>🏢 Завод Reels — Офис</h1>
+    <span class="badge">● 5 агентов</span>
   </div>
-</header>
+  <div class="controls">
+    <button class="btn" id="ambBtn">🎧 Атмосфера: Выкл</button>
+    <button class="btn" id="nightBtn">🌙 Ночь</button>
+    <button class="btn" id="taskBtn">🚀 Новый Reels</button>
+  </div>
+</div>
 
 <div class="main">
-  <div class="room-wrap">
-    <canvas id="room"></canvas>
+  <div class="stage">
+    <canvas id="officeCanvas"></canvas>
   </div>
-
-  <aside class="sidebar">
-    <div class="monitor-panel">
-      <div class="monitor-title">
-        <span>● МОНИТОР ОФИСА • LIVE</span>
-        <span id="activeCounter" style="color:#4ade80;">АКТИВНО: 0/12</span>
-      </div>
-      <div class="kpi-row">
-        <div class="kpi"><div class="num" id="kpiDone" style="color:#4ade80;">0</div><div class="lbl">ГОТОВО</div></div>
-        <div class="kpi"><div class="num" id="kpiSaved" style="color:#e879f9;">0</div><div class="lbl">РЕЧЬ В КЭШЕ</div></div>
-        <div class="kpi"><div class="num" id="kpiArgs" style="color:#fb7185;">0</div><div class="lbl">СПОРОВ</div></div>
-        <div class="kpi"><div class="num" id="kpiCoffee" style="color:#fbbf24;">0</div><div class="lbl">КОФЕ</div></div>
-      </div>
+  <div class="sidebar">
+    <div class="sec-title">Команда конвейера (5)</div>
+    <div id="agentList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <div class="sec-title">Лог работы офиса</div>
+    <div class="log-box" id="logBox">
+      <div><b>Система:</b> Офис запущен. Звук «тик» убран, добавлена фоновая атмосфера.</div>
     </div>
-
-    <div class="agent-list" id="agentList"></div>
-    <div class="log" id="log"></div>
-
-    <div class="composer">
-      <div class="chips">
-        <span class="chip chain" onclick="startChain('Запустим новый Reels про кофе')">🚀 Цепочка Reels</span>
-        <span class="chip" onclick="quickTask('Придумай сценарий Reels с хуком')">🎬 Сценарий</span>
-        <span class="chip" onclick="quickTask('Смонтируй динамичные склейки под тренд')">✂️ Монтаж</span>
-        <span class="chip" onclick="quickTask('Сделай обложку и стиль поста')">🎨 Дизайн</span>
-        <span class="chip" onclick="quickTask('Настрой таргет и рекламу Reels')">🎯 Таргет</span>
-      </div>
-      <div class="input-row">
-        <button id="soundBtn" class="icon-btn" title="Включить/выключить звук и голоса" onclick="toggleSound()">🔇</button>
-        <button id="micBtn" class="icon-btn" title="Включить микрофон" onclick="toggleVoice()">🎤</button>
-        <input id="taskInput" placeholder="Задача или «цепочка: Reels про...»" />
-        <button class="send-btn" onclick="sendTask()">Пуск</button>
-      </div>
-      <div class="voice-hint" id="voiceHint">Ревизор (12-й гномик) проверяет работу и речь: чистый Gemini TTS автоматически сохраняется в кэш!</div>
-    </div>
-  </aside>
-</div>
-
-<!-- Окно Канбан-доски -->
-<div class="modal-bg" id="kanbanModal" onclick="if(event.target===this) closeKanbanModal()">
-  <div class="modal">
-    <h2>
-      <span>📋 Канбан-доска задач</span>
-      <button class="mini-btn" onclick="closeKanbanModal()">✕</button>
-    </h2>
-    <div class="kanban-cols">
-      <div class="kanban-col">
-        <h3 style="color:#f59e0b;">⏳ В работе</h3>
-        <div id="kanbanDoingList" style="display:flex;flex-direction:column;gap:6px;"></div>
-      </div>
-      <div class="kanban-col">
-        <h3 style="color:#22c55e;">✅ Готово</h3>
-        <div id="kanbanDoneList" style="display:flex;flex-direction:column;gap:6px;"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Окно настройки Gemini API -->
-<div class="modal-bg" id="apiModal" onclick="if(event.target===this) closeApiModal()">
-  <div class="modal">
-    <h2>
-      <span>🔑 Подключить Gemini API (текст + TTS)</span>
-      <button class="mini-btn" onclick="closeApiModal()">✕</button>
-    </h2>
-    <p style="font-size:12px;color:var(--muted);line-height:1.45;">
-      Один и тот же ключ из <b>Google AI Studio</b> работает и для умных ответов гномиков, и для живой озвучки <b>Gemini TTS</b>. Всё сохраняется локально в браузере.
-    </p>
-    <input id="apiKeyInput" type="password" placeholder="AIzaSy..." />
-    <div style="display:flex;gap:8px;">
-      <button class="send-btn" style="flex:1;padding:9px;" onclick="saveApiKey()">Сохранить ключ</button>
-      <button class="mini-btn" onclick="clearApiKey()">Очистить</button>
-    </div>
-  </div>
-</div>
-
-<!-- Окно настройки голосов -->
-<div class="modal-bg" id="voiceModal" onclick="if(event.target===this) closeVoiceModal()">
-  <div class="modal">
-    <h2>
-      <span>🎙 Настройка голосов (12 гномиков)</span>
-      <button class="mini-btn" onclick="closeVoiceModal()">✕</button>
-    </h2>
-    <div id="voiceSettingsList" style="display:flex;flex-direction:column;gap:6px;"></div>
-    <button class="send-btn" style="padding:9px;" onclick="closeVoiceModal()">Готово</button>
   </div>
 </div>
 
 <script>
-const canvas = document.getElementById('room');
-const ctx = canvas.getContext('2d');
+(function() {
+  var AGENTS = [
+    { id: 'producer',  name: 'Продюсер',   role: 'Идеи и тренды',          color: '#a78bfa', hat: '#7c3aed', status: 'Ищет тему',       x: 200, y: 220 },
+    { id: 'reels',     name: 'Сценарист',  role: 'Хук и сценарий',         color: '#fb923c', hat: '#ea580c', status: 'Пишет сценарий',  x: 420, y: 220 },
+    { id: 'director',  name: 'Режиссёр',   role: 'Кадры для Veo / Flow',   color: '#2dd4bf', hat: '#0f766e', status: 'Строит промпты',  x: 640, y: 220 },
+    { id: 'copy',      name: 'Копирайтер', role: 'Описание и хэштеги',     color: '#38bdf8', hat: '#0284c7', status: 'Упаковывает пост',x: 310, y: 400 },
+    { id: 'reviewer',  name: 'Ревизор',    role: 'Финальный контроль',     color: '#e879f9', hat: '#a21caf', status: 'Проверяет пакет', x: 530, y: 400 }
+  ];
 
-const STORAGE_KEY = 'gnome_office_state_v2';
-const AUDIO_DB_NAME = 'gnome_audio_cache_v1';
-const WORLD_W = 1000, WORLD_H = 620;
-let view = { x: 0, y: 0, scale: 1 };
-let isNight = false;
-let useGeminiTts = true;
-let geminiApiKey = localStorage.getItem('gnome_gemini_key') || '';
-
-const GEMINI_VOICES = ['Charon', 'Orus', 'Puck', 'Aoede', 'Fenrir', 'Zephyr', 'Kore', 'Leda', 'Perseus', 'Lyra', 'Rigel', 'Vega'];
-
-// --- IndexedDB для автоматического сохранения озвучки ---
-let audioDb = null;
-function initAudioDb() {
-  return new Promise(resolve => {
-    if (!('indexedDB' in window)) return resolve(null);
-    const req = indexedDB.open(AUDIO_DB_NAME, 1);
-    req.onupgradeneeded = e => {
-      const db = e.target.result;
-      if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips');
-    };
-    req.onsuccess = e => { audioDb = e.target.result; refreshSavedCount(); resolve(audioDb); };
-    req.onerror = () => resolve(null);
+  var agents = AGENTS.map(function(a) {
+    return Object.assign({}, a, {
+      deskX: a.x, deskY: a.y, tx: a.x, ty: a.y,
+      facing: 1, bounce: Math.random() * 6, bubble: '', bubbleTimer: 0
+    });
   });
-}
-function dbGetClip(key) {
-  return new Promise(resolve => {
-    if (!audioDb) return resolve(null);
-    const tx = audioDb.transaction('clips', 'readonly');
-    const req = tx.objectStore('clips').get(key);
-    req.onsuccess = () => resolve(req.result || null);
-    req.onerror = () => resolve(null);
-  });
-}
-function dbSaveClip(key, blob) {
-  return new Promise(resolve => {
-    if (!audioDb) return resolve(false);
-    const tx = audioDb.transaction('clips', 'readwrite');
-    tx.objectStore('clips').put(blob, key);
-    tx.oncomplete = () => { refreshSavedCount(); resolve(true); };
-    tx.onerror = () => resolve(false);
-  });
-}
-function refreshSavedCount() {
-  if (!audioDb) return;
-  const tx = audioDb.transaction('clips', 'readonly');
-  const req = tx.objectStore('clips').count();
-  req.onsuccess = () => {
-    STATS.savedClips = req.result || 0;
-    updateMonitor();
-  };
-}
-initAudioDb();
 
-// --- Конвертация PCM (от Gemini TTS) в WAV Blob ---
-function pcmToWavBlob(base64Pcm, sampleRate = 24000) {
-  const binary = atob(base64Pcm);
-  const pcmLen = binary.length;
-  const buffer = new ArrayBuffer(44 + pcmLen);
-  const viewData = new DataView(buffer);
-  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) viewData.setUint8(off + i, str.charCodeAt(i)); };
-  writeStr(0, 'RIFF');
-  viewData.setUint32(4, 36 + pcmLen, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  viewData.setUint32(16, 16, true);
-  viewData.setUint16(20, 1, true);
-  viewData.setUint16(22, 1, true);
-  viewData.setUint32(24, sampleRate, true);
-  viewData.setUint32(28, sampleRate * 2, true);
-  viewData.setUint16(32, 2, true);
-  viewData.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  viewData.setUint32(40, pcmLen, true);
-  for (let i = 0; i < pcmLen; i++) viewData.setUint8(44 + i, binary.charCodeAt(i));
-  return new Blob([buffer], { type: 'audio/wav' });
-}
+  var selectedId = null;
+  var nightMode = false;
+  var logBox = document.getElementById('logBox');
 
-function updateAiBadge() {
-  const b = document.getElementById('aiBadge');
-  b.textContent = geminiApiKey ? 'ИИ: Gemini ✨' : 'ИИ: Локальный';
-  b.style.color = geminiApiKey ? '#86efac' : '#f4a4c0';
-  b.style.borderColor = geminiApiKey ? '#166534' : '#4d263a';
-}
-updateAiBadge();
-
-function toggleGeminiTts() {
-  useGeminiTts = !useGeminiTts;
-  const btn = document.getElementById('ttsModeBtn');
-  btn.textContent = useGeminiTts ? '✨ Gemini TTS' : '🤖 Браузер TTS';
-  btn.classList.toggle('tts-on', useGeminiTts);
-  saveState();
-}
-
-function openApiModal() { document.getElementById('apiKeyInput').value = geminiApiKey; document.getElementById('apiModal').classList.add('open'); }
-function closeApiModal() { document.getElementById('apiModal').classList.remove('open'); }
-function saveApiKey() {
-  geminiApiKey = document.getElementById('apiKeyInput').value.trim();
-  localStorage.setItem('gnome_gemini_key', geminiApiKey);
-  updateAiBadge(); closeApiModal();
-  addLog('Система', '#4ade80', geminiApiKey ? 'Gemini API подключён! Работает и текст, и живая озвучка Gemini TTS.' : 'Ключ пуст — работает локальный режим.');
-}
-function clearApiKey() { geminiApiKey = ''; localStorage.removeItem('gnome_gemini_key'); document.getElementById('apiKeyInput').value = ''; updateAiBadge(); }
-
-function toggleNight() {
-  isNight = !isNight;
-  const btn = document.getElementById('nightBtn');
-  btn.textContent = isNight ? '☀️ День' : '🌙 Ночь';
-  btn.classList.toggle('active', isNight);
-  saveState();
-}
-
-function computeView(cw, ch) {
-  const scale = Math.min(cw / WORLD_W, ch / WORLD_H);
-  view = { scale, x: (cw - WORLD_W * scale) / 2, y: (ch - WORLD_H * scale) / 2 };
-}
-
-const AISLE_Y = [225, 345, 465, 580];
-const LANE_X = [275, 500, 725];
-function nearestAisle(y) { return AISLE_Y.reduce((a, b) => Math.abs(b - y) < Math.abs(a - y) ? b : a); }
-function nearestLane(x) { return LANE_X.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a); }
-
-function setSmartPath(agent, tx, ty) {
-  const sa = nearestAisle(agent.y), ea = nearestAisle(ty);
-  const path = [];
-  if (Math.abs(sa - ea) < 10) path.push({ x: agent.x, y: sa }, { x: tx, y: sa }, { x: tx, y: ty });
-  else {
-    const lx = nearestLane((agent.x + tx) / 2);
-    path.push({ x: agent.x, y: sa }, { x: lx, y: sa }, { x: lx, y: ea }, { x: tx, y: ea }, { x: tx, y: ty });
+  function addLog(who, text) {
+    var div = document.createElement('div');
+    div.innerHTML = '<b>' + who + ':</b> ' + text;
+    logBox.prepend(div);
   }
-  agent.path = path;
-}
 
-// 12 рабочих мест (добавлен 12-й гномик — Ревизор / Проверяющий!)
-const DESKS = [
-  { id: 'director',  name: 'Директор',     role: 'Управление',              color: '#f59e0b', hat: '#b45309', x: 500, y: 145, w: 190, h: 52, seatSide: 'top',    pitch: 0.72, rate: 0.94, geminiVoice: 'Charon' },
-  { id: 'producer',  name: 'Продюсер',     role: 'Контент-план',            color: '#a78bfa', hat: '#7c3aed', x: 165, y: 275, w: 145, h: 46, seatSide: 'bottom', pitch: 0.85, rate: 0.98, geminiVoice: 'Orus' },
-  { id: 'reels',     name: 'Сценарист',    role: 'Reels и хуки',            color: '#fb923c', hat: '#ea580c', x: 388, y: 275, w: 145, h: 46, seatSide: 'bottom', pitch: 1.05, rate: 1.12, geminiVoice: 'Puck' },
-  { id: 'copy',      name: 'Копирайтер',   role: 'Тексты и посты',          color: '#38bdf8', hat: '#0284c7', x: 612, y: 275, w: 145, h: 46, seatSide: 'bottom', pitch: 1.22, rate: 1.00, geminiVoice: 'Aoede' },
-  { id: 'analyst',   name: 'Аналитик',     role: 'Тренды и охваты',         color: '#4ade80', hat: '#16a34a', x: 835, y: 275, w: 145, h: 46, seatSide: 'bottom', pitch: 1.38, rate: 1.16, geminiVoice: 'Fenrir' },
-  { id: 'editor',    name: 'Монтажёр',     role: 'Монтаж видео',            color: '#f43f5e', hat: '#be123c', x: 165, y: 395, w: 145, h: 46, seatSide: 'bottom', pitch: 0.92, rate: 1.10, geminiVoice: 'Zephyr' },
-  { id: 'stories',   name: 'Сторисмейкер', role: 'Сторис и прогревы',       color: '#ec4899', hat: '#be185d', x: 388, y: 395, w: 145, h: 46, seatSide: 'bottom', pitch: 1.30, rate: 1.08, geminiVoice: 'Kore' },
-  { id: 'designer',  name: 'Дизайнер',     role: 'Обложки и стиль',         color: '#2dd4bf', hat: '#0f766e', x: 612, y: 395, w: 145, h: 46, seatSide: 'bottom', pitch: 1.15, rate: 0.96, geminiVoice: 'Leda' },
-  { id: 'target',    name: 'Таргетолог',   role: 'Реклама и бюджет',        color: '#facc15', hat: '#a16207', x: 835, y: 395, w: 145, h: 46, seatSide: 'bottom', pitch: 0.88, rate: 1.14, geminiVoice: 'Perseus' },
-  // Нижний ряд — 3 стола: Комьюнити, Ревизор (12-й), Модератор
-  { id: 'community', name: 'Комьюнити',    role: 'Директ и комменты',       color: '#60a5fa', hat: '#1d4ed8', x: 270, y: 515, w: 145, h: 46, seatSide: 'bottom', pitch: 1.35, rate: 1.04, geminiVoice: 'Aoede' },
-  { id: 'reviewer',  name: 'Ревизор',      role: 'Проверка работы и речи',  color: '#e879f9', hat: '#a21caf', x: 500, y: 515, w: 155, h: 46, seatSide: 'bottom', pitch: 0.96, rate: 1.00, geminiVoice: 'Kore' },
-  { id: 'moderator', name: 'Модератор',    role: 'Чистка и порядок',        color: '#94a3b8', hat: '#475569', x: 730, y: 515, w: 145, h: 46, seatSide: 'bottom', pitch: 0.80, rate: 0.95, geminiVoice: 'Charon' }
-];
+  function renderSidebar() {
+    var el = document.getElementById('agentList');
+    el.innerHTML = agents.map(function(a) {
+      var cls = 'agent-card' + (a.id === selectedId ? ' selected' : '');
+      return '<div class="' + cls + '" data-id="' + a.id + '">' +
+        '<div class="agent-head"><div class="agent-name"><span class="dot" style="background:' + a.color + '"></span>' + a.name + '</div></div>' +
+        '<div class="agent-role">' + a.role + '</div>' +
+        '<div class="agent-status">Статус: ' + a.status + '</div></div>';
+    }).join('');
 
-const AGENTS = DESKS.map(d => {
-  const seatX = d.x, seatY = d.seatSide === 'top' ? d.y - d.h / 2 - 12 : d.y + d.h / 2 + 22;
-  return {
-    ...d, deskX: seatX, deskY: seatY, x: seatX, y: seatY, path: [],
-    facing: 1, voiceName: '', tasksDone: 0, energy: 85 + Math.floor(Math.random() * 15),
-    state: 'idle', status: 'На месте', bubble: '', bubbleTimer: 0,
-    bounce: Math.random() * 6, workTimer: 0, alertTimer: 0
-  };
-});
-
-const KANBAN = { doing: [], done: [] };
-const KANBAN_RECT = { x: 38, y: 32, w: 200, h: 128 };
-const COFFEE = { x: 870, y: 140 };
-const STATS = { totalDone: 0, savedClips: 0, argsCount: 0, coffeeBreaks: 0 };
-let LOG_HISTORY = [];
-let chainQueue = null;
-let activeDelivery = null;
-let activeReview = null;
-const particles = [], steam = [];
-const sessionAudioBlobs = {}; // быстрая ссылка на blob для кнопки ⬇
-let selectedAgentId = 'director', globalTime = 0, currentAudio = null;
-
-// --- Автосохранение и восстановление ---
-function saveState() {
-  try {
-    const payload = {
-      isNight, useGeminiTts, stats: STATS, kanban: KANBAN, log: LOG_HISTORY.slice(-60),
-      voices: AGENTS.map(a => ({ id: a.id, voiceName: a.voiceName, geminiVoice: a.geminiVoice, pitch: a.pitch, rate: a.rate, tasksDone: a.tasksDone, energy: a.energy }))
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  } catch (e) {}
-}
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return false;
-    const p = JSON.parse(raw);
-    if (typeof p.isNight === 'boolean') {
-      isNight = p.isNight;
-      const btn = document.getElementById('nightBtn');
-      btn.textContent = isNight ? '☀️ День' : '🌙 Ночь';
-      btn.classList.toggle('active', isNight);
-    }
-    if (typeof p.useGeminiTts === 'boolean') {
-      useGeminiTts = p.useGeminiTts;
-      const tbtn = document.getElementById('ttsModeBtn');
-      tbtn.textContent = useGeminiTts ? '✨ Gemini TTS' : '🤖 Браузер TTS';
-      tbtn.classList.toggle('tts-on', useGeminiTts);
-    }
-    if (p.stats) Object.assign(STATS, p.stats);
-    if (p.kanban) {
-      KANBAN.doing = Array.isArray(p.kanban.doing) ? p.kanban.doing : [];
-      KANBAN.done = Array.isArray(p.kanban.done) ? p.kanban.done : [];
-    }
-    if (Array.isArray(p.voices)) {
-      p.voices.forEach(v => {
-        const a = AGENTS.find(x => x.id === v.id);
-        if (a) {
-          if (v.voiceName) a.voiceName = v.voiceName;
-          if (v.geminiVoice) a.geminiVoice = v.geminiVoice;
-          if (v.pitch) a.pitch = v.pitch;
-          if (v.rate) a.rate = v.rate;
-          if (typeof v.tasksDone === 'number') a.tasksDone = v.tasksDone;
-          if (typeof v.energy === 'number') a.energy = v.energy;
-        }
+    var cards = el.querySelectorAll('.agent-card');
+    for (var i = 0; i < cards.length; i++) {
+      cards[i].addEventListener('click', function() {
+        var id = this.getAttribute('data-id');
+        selectAgent(id);
       });
     }
-    if (Array.isArray(p.log) && p.log.length > 0) {
-      LOG_HISTORY = p.log;
-      const logEl = document.getElementById('log');
-      logEl.innerHTML = '';
-      LOG_HISTORY.forEach(m => renderMsgDOM(m.sender, m.color, m.text, m.isUser, null));
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-function resetState() {
-  if (!confirm('Очистить историю чата, статистику и Канбан-доску?')) return;
-  localStorage.removeItem(STORAGE_KEY);
-  location.reload();
-}
-
-// --- Канбан-окно ---
-function openKanbanModal() { renderKanbanModal(); document.getElementById('kanbanModal').classList.add('open'); }
-function closeKanbanModal() { document.getElementById('kanbanModal').classList.remove('open'); }
-function renderKanbanModal() {
-  document.getElementById('kanbanDoingList').innerHTML = KANBAN.doing.length
-    ? KANBAN.doing.map(k => `<div class="k-card" style="border-left-color:${k.color}"><div class="k-head"><span>${k.agentName || k.label}</span></div><div>${escapeHtml(k.task || 'В работе...')}</div></div>`).join('')
-    : '<div style="font-size:11px;color:var(--muted);">Нет активных задач</div>';
-  document.getElementById('kanbanDoneList').innerHTML = KANBAN.done.slice().reverse().map((k, idx) => `
-    <div class="k-card" style="border-left-color:${k.color}">
-      <div class="k-head">
-        <span>${k.agentName || k.label}</span>
-        <button class="k-copy" onclick="copyDoneTask(${KANBAN.done.length - 1 - idx}, this)">Копировать</button>
-      </div>
-      <div style="font-size:10.5px;color:var(--muted);margin-bottom:3px;">${escapeHtml(k.task || '')}</div>
-      <div>${escapeHtml(k.result || '').replace(/\n/g, '<br>')}</div>
-    </div>
-  `).join('') || '<div style="font-size:11px;color:var(--muted);">Пока пусто</div>';
-}
-function copyDoneTask(index, btn) {
-  const item = KANBAN.done[index]; if (!item) return;
-  navigator.clipboard.writeText(item.result || item.task || '').then(() => { btn.textContent = '✓ Скопировано'; setTimeout(() => btn.textContent = 'Копировать', 1500); });
-}
-function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-
-// --- Gemini API (текст) ---
-async function askGemini(agent, task, extraContext = '') {
-  if (!geminiApiKey) return null;
-  try {
-    const ctxText = extraContext ? `\n\nКонтекст от предыдущего коллеги:\n${extraContext}` : '';
-    const prompt = `Ты — ${agent.name} в небольшой Instagram-команде. Твоя роль: ${agent.role}. Отвечай кратко, по делу, на русском языке (максимум 2–3 живых предложения без markdown-звёздочек). Задача от руководителя: "${task}"${ctxText}`;
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
-  } catch (e) { return null; }
-}
-
-// --- Gemini TTS (живая речь + кэш IndexedDB + возврат качества) ---
-async function fetchGeminiTtsBlob(agent, text) {
-  const cleanText = text.replace(/<br\s*\/?>/gi, '. ').replace(/<[^>]+>/g, ' ').replace(/[•▪►*#]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 260);
-  if (!cleanText) return { blob: null, source: 'empty' };
-  const cacheKey = `${agent.id}::${agent.geminiVoice}::${cleanText}`;
-  const cached = await dbGetClip(cacheKey);
-  if (cached) return { blob: cached, source: 'cache', cacheKey };
-
-  if (!geminiApiKey || !useGeminiTts) return { blob: null, source: 'fallback', cacheKey };
-
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(geminiApiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `Произнеси естественно, чётко и без акцента на русском языке: ${cleanText}` }] }],
-        generationConfig: {
-          responseModalities: ['AUDIO'],
-          speechConfig: {
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: agent.geminiVoice || 'Puck' }
-            }
-          }
-        }
-      })
-    });
-    if (!res.ok) return { blob: null, source: 'fallback', cacheKey };
-    const data = await res.json();
-    const audioPart = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-    if (!audioPart || !audioPart.data) return { blob: null, source: 'fallback', cacheKey };
-    const blob = pcmToWavBlob(audioPart.data, 24000);
-    return { blob, source: 'gemini', cacheKey };
-  } catch (e) {
-    return { blob: null, source: 'fallback', cacheKey };
-  }
-}
-
-function downloadBlob(clipId, filename) {
-  const blob = sessionAudioBlobs[clipId];
-  if (!blob) return;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-// --- Звук и воспроизведение ---
-let audioCtx = null, soundEnabled = false, officeLoopTimer = null, availableVoices = [];
-function loadVoices() {
-  if (!('speechSynthesis' in window)) return;
-  const all = window.speechSynthesis.getVoices();
-  const ru = all.filter(v => v.lang && v.lang.toLowerCase().startsWith('ru'));
-  availableVoices = ru.length > 0 ? ru : all;
-  AGENTS.forEach((a, idx) => { if (!a.voiceName && availableVoices.length > 0) a.voiceName = availableVoices[idx % availableVoices.length].name; });
-}
-if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
-function ensureAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-}
-
-function speakBrowser(agent, text, interrupt = true) {
-  if (!soundEnabled || !('speechSynthesis' in window)) return;
-  if (interrupt) window.speechSynthesis.cancel();
-  const cleanText = text.replace(/<br\s*\/?>/gi, '. ').replace(/<[^>]+>/g, ' ').replace(/[•▪►*#]/g, ' ').replace(/\s+/g, ' ').trim();
-  const utter = new SpeechSynthesisUtterance(cleanText);
-  utter.lang = 'ru-RU';
-  if (availableVoices.length === 0) loadVoices();
-  const chosen = availableVoices.find(v => v.name === agent.voiceName) || availableVoices[0];
-  if (chosen) utter.voice = chosen;
-  utter.pitch = Number(agent.pitch) || 1.0;
-  utter.rate = Number(agent.rate) || 1.0;
-  utter.volume = 1.0;
-  window.speechSynthesis.speak(utter);
-}
-
-async function speakSmart(agent, text, interrupt = true, autoSave = false) {
-  if (!soundEnabled) return { source: 'muted', clipId: null };
-  if (interrupt) {
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-  }
-  const { blob, source, cacheKey } = await fetchGeminiTtsBlob(agent, text);
-  if (blob) {
-    if (autoSave && source === 'gemini' && cacheKey) await dbSaveClip(cacheKey, blob);
-    const clipId = 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-    sessionAudioBlobs[clipId] = blob;
-    const url = URL.createObjectURL(blob);
-    currentAudio = new Audio(url);
-    currentAudio.play().catch(() => {});
-    currentAudio.onended = () => URL.revokeObjectURL(url);
-    return { source, cacheKey, blob, clipId };
-  }
-  speakBrowser(agent, text, interrupt);
-  return { source: 'fallback', clipId: null };
-}
-
-// --- Ревизор (12-й гномик): подходит, проверяет работу и речь, поздравляет и сохраняет ---
-function sendReviewerToCheck(worker, taskText, speechResult) {
-  const reviewer = AGENTS.find(a => a.id === 'reviewer');
-  if (!reviewer || worker.id === 'reviewer') return;
-
-  activeReview = {
-    workerId: worker.id,
-    taskText,
-    speechSource: speechResult.source,
-    cacheKey: speechResult.cacheKey,
-    blob: speechResult.blob
-  };
-  reviewer.state = 'reviewing';
-  reviewer.status = `Проверяет: ${worker.name}`;
-  reviewer.bubble = `Иду проверять!`;
-  reviewer.bubbleTimer = 2.4;
-  setSmartPath(reviewer, worker.deskX + 26, worker.deskY + 12);
-  renderSidebar();
-}
-
-function openVoiceModal() {
-  loadVoices();
-  document.getElementById('voiceSettingsList').innerHTML = AGENTS.map(a => `
-    <div class="voice-row">
-      <div class="voice-row-head">
-        <span><span class="dot" style="background:${a.color};margin-right:6px;"></span>${a.name}</span>
-        <span style="color:var(--muted);font-weight:400;">${a.role}</span>
-      </div>
-      <div class="voice-row-controls">
-        <select title="Голос Gemini TTS" onchange="setAgentVoice('${a.id}', 'geminiVoice', this.value)">
-          ${GEMINI_VOICES.map(gv => `<option value="${gv}" ${gv === a.geminiVoice ? 'selected' : ''}>✨ ${gv}</option>`).join('')}
-        </select>
-        <select title="Резервный голос браузера" onchange="setAgentVoice('${a.id}', 'voiceName', this.value)">
-          ${availableVoices.length === 0 ? '<option value="">Браузерный</option>' : availableVoices.map(v => `<option value="${v.name.replace(/"/g, '&quot;')}" ${v.name === a.voiceName ? 'selected' : ''}>${v.name}</option>`).join('')}
-        </select>
-        <label class="mini-label">Тон<input type="number" step="0.05" min="0.5" max="2" value="${a.pitch}" onchange="setAgentVoice('${a.id}', 'pitch', this.value)"></label>
-        <label class="mini-label">Скор.<input type="number" step="0.05" min="0.6" max="1.6" value="${a.rate}" onchange="setAgentVoice('${a.id}', 'rate', this.value)"></label>
-        <button class="mini-btn" onclick="testAgentVoice('${a.id}')">▶</button>
-      </div>
-    </div>
-  `).join('');
-  document.getElementById('voiceModal').classList.add('open');
-}
-function closeVoiceModal() { document.getElementById('voiceModal').classList.remove('open'); }
-function setAgentVoice(id, key, val) { const a = AGENTS.find(x => x.id === id); if (a) { a[key] = (key === 'voiceName' || key === 'geminiVoice') ? val : parseFloat(val); saveState(); } }
-function testAgentVoice(id) { if (!soundEnabled) toggleSound(); const a = AGENTS.find(x => x.id === id); if (a) speakSmart(a, `Привет! Я ${a.name}, отвечаю за ${a.role}.`, true, true); }
-function playKeyClick() {
-  if (!soundEnabled || !audioCtx) return;
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = 'triangle'; osc.frequency.setValueAtTime(1400 + Math.random() * 900, audioCtx.currentTime);
-  gain.gain.setValueAtTime(0.035, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.03);
-  osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.035);
-}
-function toggleSound() {
-  soundEnabled = !soundEnabled;
-  const btn = document.getElementById('soundBtn');
-  if (soundEnabled) {
-    ensureAudio(); loadVoices(); btn.textContent = '🔊'; btn.classList.add('on');
-    clearInterval(officeLoopTimer);
-    officeLoopTimer = setInterval(() => {
-      if (!soundEnabled) return;
-      if (Math.random() < 0.75) { playKeyClick(); if (Math.random() < 0.5) setTimeout(playKeyClick, 70 + Math.random() * 60); }
-    }, 520);
-    speakSmart(AGENTS[0], 'Звук включён. Ревизор на месте!', true, false);
-  } else {
-    btn.textContent = '🔇'; btn.classList.remove('on'); clearInterval(officeLoopTimer);
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-    if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-  }
-}
-
-function triggerArgument() {
-  if (!soundEnabled) toggleSound();
-  STATS.argsCount++;
-  const pool = AGENTS.filter(a => a.id !== 'director' && a.id !== 'reviewer');
-  const a1 = pool[Math.floor(Math.random() * pool.length)];
-  let a2 = pool[Math.floor(Math.random() * pool.length)];
-  if (a2.id === a1.id) a2 = pool[(pool.indexOf(a1) + 1) % pool.length];
-  setSmartPath(a1, 465, 345); setSmartPath(a2, 535, 345);
-  a1.bubble = 'Моя идея лучше!'; a2.bubble = 'Нет, смотри цифры!';
-  a1.bubbleTimer = 4.2; a2.bubbleTimer = 4.2; a1.alertTimer = 3.6; a2.alertTimer = 3.6;
-  a1.status = 'Спорит! 😤'; a2.status = 'Спорит! 🤬';
-  addLog(a1.name, a1.color, `Я считаю, что нужно делать по-моему!`);
-  addLog(a2.name, a2.color, `Не спорь! Охваты сейчас падают из-за старых форматов!`);
-  speakBrowser(a1, `${a2.name}, я считаю, что нужно делать по-моему!`, true);
-  speakBrowser(a2, 'Не спорь! Охваты сейчас падают из-за старых форматов!', false);
-  updateMonitor(); renderSidebar(); saveState();
-}
-
-// --- Голосовое управление ---
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognition = null, isListening = false;
-function focusAgentByVoice(agent, extraText = '') {
-  selectedAgentId = agent.id; agent.alertTimer = 4.0;
-  agent.status = 'Слушает тебя 👂'; agent.bubble = 'Слушаю!'; agent.bubbleTimer = 3.0;
-  spawnSparks(agent.x, agent.y, agent.color, 16); renderSidebar();
-  if (extraText && extraText.length > 4) { document.getElementById('taskInput').value = extraText; sendTask(); }
-  else speakSmart(agent, `Слушаю вас! Что нужно сделать?`, true, false);
-}
-function handleVoiceTranscript(raw) {
-  const t = raw.toLowerCase().trim();
-  document.getElementById('voiceHint').textContent = `Ты сказал: «${raw}»`;
-  if (/цепочк|запустим|проект/.test(t)) { startChain(raw); return; }
-  for (const a of AGENTS) {
-    if (t.includes(a.name.toLowerCase().slice(0, 5))) {
-      focusAgentByVoice(a, raw.replace(new RegExp(a.name, 'gi'), '').replace(/^[\s,.:]+/, '')); return;
-    }
-  }
-  if (/режисс/.test(t)) focusAgentByVoice(AGENTS.find(a => a.id === 'reels'), raw.replace(/режисс[её]р/gi, '').trim());
-}
-function toggleVoice() {
-  const btn = document.getElementById('micBtn'), hint = document.getElementById('voiceHint');
-  if (!SpeechRecognition) { hint.textContent = 'Микрофон работает в Chrome или Edge.'; return; }
-  if (isListening && recognition) { recognition.stop(); return; }
-  recognition = new SpeechRecognition(); recognition.lang = 'ru-RU'; recognition.continuous = true; recognition.interimResults = false;
-  recognition.onstart = () => { isListening = true; btn.classList.add('listening'); };
-  recognition.onresult = (e) => { const last = e.results[e.results.length - 1]; if (last.isFinal) handleVoiceTranscript(last[0].transcript); };
-  recognition.onerror = (e) => { hint.textContent = 'Ошибка микрофона: ' + e.error; };
-  recognition.onend = () => { isListening = false; btn.classList.remove('listening'); };
-  recognition.start();
-}
-
-function resize() {
-  const rect = canvas.parentElement.getBoundingClientRect();
-  canvas.width = rect.width * devicePixelRatio; canvas.height = rect.height * devicePixelRatio;
-  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-}
-window.addEventListener('resize', resize); resize();
-
-function spawnSparks(wx, wy, color, count = 8) {
-  for (let i = 0; i < count; i++) particles.push({ x: wx, y: wy - 20, vx: (Math.random() - 0.5) * 90, vy: -Math.random() * 80 - 15, life: 0.55 + Math.random() * 0.35, color });
-}
-function renderMsgDOM(sender, color, text, isUser = false, clipId = null, agentId = 'gnome') {
-  const log = document.getElementById('log');
-  const div = document.createElement('div');
-  div.className = 'msg' + (isUser ? ' user' : '');
-  const dlHtml = clipId ? `<button class="dl-btn" onclick="downloadBlob('${clipId}', '${agentId}_${Date.now()}.wav')">⬇ WAV</button>` : '';
-  div.innerHTML = `<div class="sender" style="color:${color}"><span>${sender}</span>${dlHtml}</div><div>${text}</div>`;
-  log.appendChild(div); log.scrollTop = log.scrollHeight;
-  return div;
-}
-function addLog(sender, color, text, isUser = false, clipId = null, agentId = 'gnome') {
-  LOG_HISTORY.push({ sender, color, text, isUser });
-  saveState();
-  return renderMsgDOM(sender, color, text, isUser, clipId, agentId);
-}
-function updateMonitor() {
-  const activeCount = AGENTS.filter(a => a.state === 'working' || a.state === 'delivering' || a.state === 'reviewing').length;
-  document.getElementById('activeCounter').textContent = `АКТИВНО: ${activeCount}/12`;
-  document.getElementById('kpiDone').textContent = STATS.totalDone;
-  document.getElementById('kpiSaved').textContent = STATS.savedClips;
-  document.getElementById('kpiArgs').textContent = STATS.argsCount;
-  document.getElementById('kpiCoffee').textContent = STATS.coffeeBreaks;
-}
-function renderSidebar() {
-  document.getElementById('agentList').innerHTML = AGENTS.map(a => `
-    <div class="agent-card ${a.id === selectedAgentId ? 'active' : ''}" onclick="selectAgent('${a.id}')">
-      <div class="name"><span class="dot" style="background:${a.color}"></span>${a.name}</div>
-      <div class="status">${a.status} • ⚡${a.energy}%</div>
-    </div>
-  `).join('');
-  updateMonitor();
-}
-function selectAgent(id) {
-  selectedAgentId = id; const a = AGENTS.find(x => x.id === id);
-  a.bubble = 'Слушаю!'; a.bubbleTimer = 1.8;
-  speakSmart(a, `Я ${a.name}, ${a.role}.`, true, false); renderSidebar();
-}
-function quickTask(text) { document.getElementById('taskInput').value = text; sendTask(); }
-function detectTarget(text) {
-  const t = text.toLowerCase();
-  if (/продюс|план|контент/.test(t)) return 'producer';
-  if (/reels|рилс|сцен|хук|режисс/.test(t)) return 'reels';
-  if (/текст|пост|описани|копирайт/.test(t)) return 'copy';
-  if (/тренд|охват|аналит|статист/.test(t)) return 'analyst';
-  if (/монтаж|склей|видео|резать/.test(t)) return 'editor';
-  if (/сторис|stories|прогрев/.test(t)) return 'stories';
-  if (/дизайн|облож|цвет|шрифт|стиль/.test(t)) return 'designer';
-  if (/таргет|реклам|бюджет|лид/.test(t)) return 'target';
-  if (/коммент|директ|комьюнити|ответ/.test(t)) return 'community';
-  if (/ревиз|провер/.test(t)) return 'reviewer';
-  if (/модер|спам|бан|чист/.test(t)) return 'moderator';
-  return selectedAgentId || 'director';
-}
-
-function startChain(topic) {
-  addLog('Вы', '#f9a8d4', `🚀 Цепочка: ${topic}`, true);
-  chainQueue = { topic, steps: ['reels', 'copy', 'designer'], context: '' };
-  runNextChainStep();
-}
-function runNextChainStep() {
-  if (!chainQueue || chainQueue.steps.length === 0) {
-    if (chainQueue) {
-      addLog('Директор', '#f59e0b', `✅ Цепочка «${chainQueue.topic}» полностью завершена! Все результаты на 📋 Канбан-доске.`);
-      speakSmart(AGENTS[0], 'Цепочка задач полностью завершена!', true, false);
-      chainQueue = null;
-    }
-    return;
-  }
-  const nextId = chainQueue.steps.shift();
-  const target = AGENTS.find(a => a.id === nextId);
-  const director = AGENTS[0];
-  const stepTask = nextId === 'reels'
-    ? `Напиши короткий сценарий и хук для Reels: ${chainQueue.topic}`
-    : nextId === 'copy'
-      ? `Напиши описание и 2 сторис для анонса Reels: ${chainQueue.topic}`
-      : `Предложи идею обложки и короткий текст на ней для Reels: ${chainQueue.topic}`;
-
-  KANBAN.doing.push({ color: target.color, label: target.name.slice(0, 3).toUpperCase(), agentName: target.name, task: stepTask });
-  if (KANBAN.doing.length > 6) KANBAN.doing.shift();
-  saveState();
-
-  director.state = 'delivering';
-  director.status = `Цепочка → ${target.name}`;
-  director.bubble = `К ${target.name}!`; director.bubbleTimer = 2.2;
-  setSmartPath(director, target.deskX, target.deskY + 18);
-  speakBrowser(director, `Передаю этап цепочки. ${target.name}, твоя очередь.`, true);
-  activeDelivery = { targetId: target.id, task: stepTask, extraContext: chainQueue.context, isChain: true };
-  renderSidebar();
-}
-
-function sendTask() {
-  const input = document.getElementById('taskInput');
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = '';
-  if (/цепочк|запустим|проект/i.test(text)) { startChain(text); return; }
-
-  addLog('Вы', '#f9a8d4', text, true);
-  const targetId = detectTarget(text);
-  const director = AGENTS[0];
-  const target = AGENTS.find(a => a.id === targetId);
-
-  KANBAN.doing.push({ color: target.color, label: target.name.slice(0, 3).toUpperCase(), agentName: target.name, task: text });
-  if (KANBAN.doing.length > 6) KANBAN.doing.shift();
-  saveState();
-
-  if (target.id === 'director') {
-    director.state = 'working'; director.workTimer = 2.2;
-    director.status = 'Управляет...'; director.bubble = 'Делаю!'; director.bubbleTimer = 2.2;
-    director.pendingTask = text; director.pendingContext = ''; director.pendingChain = false;
-  } else {
-    director.state = 'delivering';
-    director.status = `Идёт к: ${target.name}`;
-    director.bubble = `К ${target.name}!`; director.bubbleTimer = 2.2;
-    setSmartPath(director, target.deskX, target.deskY + 18);
-    speakBrowser(director, `Передаю задачу. ${target.name}, приступай.`, true);
-    activeDelivery = { targetId: target.id, task: text, extraContext: '', isChain: false };
-  }
-  renderSidebar();
-}
-document.getElementById('taskInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendTask(); });
-
-canvas.addEventListener('click', e => {
-  const rect = canvas.getBoundingClientRect();
-  const wx = (e.clientX - rect.left - view.x) / view.scale;
-  const wy = (e.clientY - rect.top - view.y) / view.scale;
-  if (wx >= KANBAN_RECT.x && wx <= KANBAN_RECT.x + KANBAN_RECT.w && wy >= KANBAN_RECT.y && wy <= KANBAN_RECT.y + KANBAN_RECT.h) {
-    openKanbanModal(); return;
-  }
-  for (const a of AGENTS) {
-    if (Math.hypot(wx - a.x, wy - (a.y - 16)) < 32) { selectAgent(a.id); spawnSparks(a.x, a.y, a.color, 6); break; }
-  }
-});
-
-let lastTime = performance.now();
-function update(dt) {
-  globalTime += dt;
-  if (Math.random() < dt * 6) steam.push({ x: COFFEE.x - 10 + (Math.random() - 0.5) * 14, y: 82, vy: -18 - Math.random() * 12, life: 1.4 });
-  for (let i = steam.length - 1; i >= 0; i--) {
-    steam[i].y += steam[i].vy * dt; steam[i].x += Math.sin(globalTime * 4 + i) * 6 * dt; steam[i].life -= dt;
-    if (steam[i].life <= 0) steam.splice(i, 1);
   }
 
-  for (const a of AGENTS) {
-    a.bounce += dt * (a.state === 'working' || a.alertTimer > 0 ? 14 : 5);
-    if (a.bubbleTimer > 0) a.bubbleTimer -= dt;
-    if (a.alertTimer > 0) a.alertTimer -= dt;
+  function selectAgent(id) {
+    selectedId = id;
+    var a = agents.find(function(x) { return x.id === id; });
+    if (a) { a.bubble = a.status; a.bubbleTimer = 2.6; }
+    renderSidebar();
+  }
 
-    if (a.path && a.path.length > 0) {
-      const wp = a.path[0];
-      const dx = wp.x - a.x, dy = wp.y - a.y;
-      if (Math.abs(dx) > 1) a.facing = dx > 0 ? 1 : -1;
-      const dist = Math.hypot(dx, dy);
-      const speed = (a.state === 'delivering' || a.state === 'reviewing' || a.alertTimer > 0) ? 215 : 105;
-      if (dist <= speed * dt + 2) { a.x = wp.x; a.y = wp.y; a.path.shift(); }
-      else { a.x += (dx / dist) * speed * dt; a.y += (dy / dist) * speed * dt; }
-    } else {
-      // Директор доставил задачу
-      if (a.id === 'director' && a.state === 'delivering' && activeDelivery) {
-        const target = AGENTS.find(x => x.id === activeDelivery.targetId);
-        target.state = 'working'; target.workTimer = 2.4;
-        target.status = 'Работает...'; target.bubble = 'Принял!'; target.bubbleTimer = 2.2;
-        target.pendingTask = activeDelivery.task;
-        target.pendingContext = activeDelivery.extraContext || '';
-        target.pendingChain = !!activeDelivery.isChain;
-        spawnSparks(target.x, target.y, target.color, 14);
-        activeDelivery = null; a.state = 'idle'; a.status = 'Возвращается';
-        setSmartPath(a, a.deskX, a.deskY); renderSidebar();
+  // --- Мягкая офисная атмосфера (Web Audio API, без «тика») ---
+  var audioCtx = null, ambOn = false, ambGain = null, typingTimer = null;
+
+  function startAmbience() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      // Создаём мягкий розовый шум (эффект просторного тихого офиса / вентиляции)
+      var bufferSize = audioCtx.sampleRate * 2;
+      var buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      var data = buffer.getChannelData(0);
+      var b0 = 0, b1 = 0, b2 = 0;
+      for (var i = 0; i < bufferSize; i++) {
+        var white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.01) * 0.5;
       }
+      var noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
 
-      // Ревизор (12-й гномик) дошёл до сотрудника и проверяет работу + речь!
-      if (a.id === 'reviewer' && a.state === 'reviewing' && activeReview) {
-        const worker = AGENTS.find(x => x.id === activeReview.workerId);
-        const revInfo = activeReview;
-        activeReview = null;
+      var filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
 
-        if (revInfo.speechSource === 'gemini' || revInfo.speechSource === 'cache') {
-          if (revInfo.speechSource === 'gemini' && revInfo.blob && revInfo.cacheKey) {
-            dbSaveClip(revInfo.cacheKey, revInfo.blob);
-          }
-          a.bubble = 'Браво! Сохранил ⭐'; a.bubbleTimer = 3.2;
-          a.alertTimer = 2.4; worker.alertTimer = 2.4;
-          spawnSparks(worker.x, worker.y, '#e879f9', 18);
-          spawnSparks(worker.x, worker.y, '#4ade80', 12);
-          addLog('Ревизор', '#e879f9', `🎉 Проверил работу и речь <b>${worker.name}</b>: всё чисто и без акцента! Поздравляю — аудио автоматически сохранено в кэш.`);
-        } else {
-          a.bubble = 'Работа ОК!'; a.bubbleTimer = 2.6;
-          spawnSparks(worker.x, worker.y, '#fbbf24', 8);
-          addLog('Ревизор', '#e879f9', `🔍 Проверил <b>${worker.name}</b>: задача принята (озвучка была резервная, проверь 🔑 API или ✨ Gemini TTS для сохранения речи).`);
-        }
+      ambGain = audioCtx.createGain();
+      ambGain.gain.value = 0.0;
 
-        a.state = 'idle'; a.status = 'Возвращается';
-        setSmartPath(a, a.deskX, a.deskY);
-        renderSidebar();
-      }
-
-      if (a.state === 'idle' && a.alertTimer <= 0 && Math.random() < dt * 0.08) {
-        if (Math.random() < 0.24) {
-          setSmartPath(a, COFFEE.x + (Math.random() - 0.5) * 40, COFFEE.y);
-          a.status = 'Пьёт кофе ☕'; a.energy = Math.min(100, a.energy + 6); STATS.coffeeBreaks++;
-          saveState();
-        } else if (Math.hypot(a.x - a.deskX, a.y - a.deskY) > 6) {
-          setSmartPath(a, a.deskX, a.deskY); a.status = 'На месте';
-        }
-        renderSidebar();
-      }
+      noise.connect(filter);
+      filter.connect(ambGain);
+      ambGain.connect(audioCtx.destination);
+      noise.start();
     }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    ambGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.4);
 
-    if (a.state === 'working') {
-      a.workTimer -= dt;
-      if (Math.random() < dt * 8) spawnSparks(a.deskX, a.deskY, a.color, 1);
-      if (a.workTimer <= 0) {
-        const taskText = a.pendingTask || 'проект';
-        const extraCtx = a.pendingContext || '';
-        const isChain = !!a.pendingChain;
-        a.state = 'idle'; a.status = 'Готово ✅'; a.bubble = 'Готово!'; a.bubbleTimer = 2.2;
-        a.tasksDone++; a.energy = Math.max(35, a.energy - 5); STATS.totalDone++;
-        const idx = KANBAN.doing.findIndex(k => k.color === a.color);
-        if (idx >= 0) KANBAN.doing.splice(idx, 1);
-        spawnSparks(a.x, a.y, '#ffffff', 10);
-        renderSidebar();
-
-        const finalizeTask = async (finalReply) => {
-          const speechResult = await speakSmart(a, finalReply, true, false);
-          const msgHtml = escapeHtml(finalReply).replace(/\n/g, '<br>');
-          const senderTitle = speechResult.source === 'gemini' || speechResult.source === 'cache' ? `${a.name} ✨` : a.name;
-          addLog(senderTitle, a.color, msgHtml, false, speechResult.clipId, a.id);
-
-          KANBAN.done.push({ color: a.color, label: a.name.slice(0, 3).toUpperCase(), agentName: a.name, task: taskText, result: finalReply });
-          if (KANBAN.done.length > 20) KANBAN.done.shift();
-          saveState();
-
-          // Отправляем 12-го гномика Ревизора на проверку!
-          sendReviewerToCheck(a, taskText, speechResult);
-
-          if (isChain && chainQueue) {
-            chainQueue.context += `\n${a.name}: ${finalReply}`;
-            setTimeout(runNextChainStep, 900);
-          }
-        };
-
-        if (geminiApiKey) {
-          const pendingMsg = renderMsgDOM(a.name, a.color, '<i>Думает...</i>');
-          askGemini(a, taskText, extraCtx).then(aiText => {
-            pendingMsg.remove();
-            finalizeTask(aiText || `Задача «${taskText}» выполнена. Результат готов!`);
-          });
-        } else {
-          finalizeTask(`Задача «${taskText}» выполнена. Результат готов к проверке!`);
-        }
-      }
-    }
+    // Редкие приглушённые нажатия клавиш
+    typingTimer = setInterval(function() {
+      if (!ambOn || !audioCtx) return;
+      if (Math.random() > 0.55) return;
+      var t = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(160 + Math.random() * 80, t);
+      g.gain.setValueAtTime(0.012, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.05);
+    }, 320);
   }
 
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt;
-    if (p.life <= 0) particles.splice(i, 1);
+  function stopAmbience() {
+    if (ambGain && audioCtx) ambGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.3);
+    if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
   }
-}
 
-function drawKanbanBoard() {
-  const { x: bx, y: by, w: bw, h: bh } = KANBAN_RECT;
-  ctx.fillStyle = isNight ? '#1e293b' : '#f8fafc';
-  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
-
-  ctx.fillStyle = isNight ? '#cbd5e1' : '#334155';
-  ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText('КАНБАН-ДОСКА (КЛИК)', bx + bw / 2, by + 15);
-
-  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + 24); ctx.lineTo(bx + bw / 2, by + bh - 8); ctx.stroke();
-
-  ctx.font = 'bold 8px system-ui'; ctx.fillStyle = '#f59e0b';
-  ctx.fillText('В РАБОТЕ', bx + bw * 0.25, by + 30);
-  ctx.fillStyle = '#22c55e';
-  ctx.fillText('ГОТОВО', bx + bw * 0.75, by + 30);
-
-  KANBAN.doing.slice(-6).forEach((k, i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    const sx = bx + 12 + col * 42, sy = by + 40 + row * 26;
-    ctx.fillStyle = k.color; ctx.beginPath(); ctx.roundRect(sx, sy, 36, 20, 3); ctx.fill();
-    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 7.5px system-ui';
-    ctx.fillText(k.label, sx + 18, sy + 13);
+  var ambBtn = document.getElementById('ambBtn');
+  ambBtn.addEventListener('click', function() {
+    ambOn = !ambOn;
+    if (ambOn) { startAmbience(); ambBtn.textContent = '🎧 Атмосфера: Вкл'; ambBtn.classList.add('amb-on'); }
+    else { stopAmbience(); ambBtn.textContent = '🎧 Атмосфера: Выкл'; ambBtn.classList.remove('amb-on'); }
   });
-  KANBAN.done.slice(-6).forEach((k, i) => {
-    const col = i % 2, row = Math.floor(i / 2);
-    const sx = bx + bw / 2 + 12 + col * 42, sy = by + 40 + row * 26;
-    ctx.fillStyle = k.color; ctx.beginPath(); ctx.roundRect(sx, sy, 36, 20, 3); ctx.fill();
-    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 7.5px system-ui';
-    ctx.fillText('✓ ' + k.label, sx + 18, sy + 13);
+
+  document.getElementById('nightBtn').addEventListener('click', function() {
+    nightMode = !nightMode;
+    this.textContent = nightMode ? '☀️ День' : '🌙 Ночь';
+    this.classList.toggle('active', nightMode);
   });
-}
 
-function drawOfficeBase() {
-  ctx.fillStyle = isNight ? '#3c3124' : '#e5cfa8';
-  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-  ctx.strokeStyle = isNight ? 'rgba(0,0,0,0.22)' : 'rgba(139, 102, 58, 0.16)'; ctx.lineWidth = 1;
-  for (let y = 0; y < WORLD_H; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke(); }
+  document.getElementById('taskBtn').addEventListener('click', function() {
+    var steps = [
+      { id: 'producer', msg: 'Беру новую тему 💡', log: 'Выбрал тему и угол подачи для Reels.' },
+      { id: 'reels',    msg: 'Пишу хук (2 сек) ✍️', log: 'Составил сценарий и призыв к действию.' },
+      { id: 'director', msg: 'Готовлю промпты 🎬', log: 'Разбил сценарий на кадры для Veo/Flow.' },
+      { id: 'copy',     msg: 'Пишу описание 📝', log: 'Подготовил текст поста и хэштеги.' },
+      { id: 'reviewer', msg: 'Всё готово! ✅', log: 'Проверил весь пакет — можно запускать.' }
+    ];
+    steps.forEach(function(s, idx) {
+      setTimeout(function() {
+        var a = agents.find(function(x) { return x.id === s.id; });
+        if (!a) return;
+        a.bubble = s.msg; a.bubbleTimer = 2.6;
+        a.status = s.msg;
+        addLog(a.name, s.log);
+        renderSidebar();
+      }, idx * 1400);
+    });
+  });
 
-  ctx.strokeStyle = isNight ? '#1f1a16' : '#473d33'; ctx.lineWidth = 14;
-  ctx.strokeRect(7, 7, WORLD_W - 14, WORLD_H - 14);
+  // --- Отрисовка 2D-офиса ---
+  var canvas = document.getElementById('officeCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = 860, H = 560;
+  var tr = { scale: 1, ox: 0, oy: 0 };
 
-  ctx.fillStyle = isNight ? '#362c22' : '#dfcaa0';
-  ctx.fillRect(280, 14, 440, 185);
-  ctx.fillStyle = 'rgba(124, 58, 237, 0.18)'; ctx.strokeStyle = 'rgba(124, 58, 237, 0.4)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(350, 72, 300, 115, 10); ctx.fill(); ctx.stroke();
-
-  ctx.fillStyle = isNight ? '#0f172a' : '#bae6fd';
-  ctx.fillRect(320, 14, 360, 26);
-  if (isNight) {
-    ctx.fillStyle = '#fef08a';
-    [[345,22],[390,30],[455,20],[520,28],[595,22],[640,31]].forEach(([sx,sy]) => { ctx.beginPath(); ctx.arc(sx, sy, 1.8, 0, Math.PI * 2); ctx.fill(); });
+  function resize() {
+    var r = canvas.parentElement.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = r.width * dpr;
+    canvas.height = r.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
-  for (let x = 320; x <= 680; x += 60) { ctx.beginPath(); ctx.moveTo(x, 14); ctx.lineTo(x, 40); ctx.stroke(); }
+  window.addEventListener('resize', resize);
+  resize();
 
-  ctx.fillStyle = isNight ? '#5d4037' : '#8d6e63';
-  ctx.fillRect(276, 14, 8, 185); ctx.fillRect(716, 14, 8, 185);
-  ctx.fillRect(276, 194, 175, 8); ctx.fillRect(549, 194, 175, 8);
+  canvas.addEventListener('click', function(e) {
+    var r = canvas.getBoundingClientRect();
+    var wx = (e.clientX - r.left - tr.ox) / tr.scale;
+    var wy = (e.clientY - r.top - tr.oy) / tr.scale;
+    for (var i = 0; i < agents.length; i++) {
+      var a = agents[i];
+      if (Math.hypot(wx - a.x, wy - (a.y - 14)) < 44) {
+        selectAgent(a.id);
+        break;
+      }
+    }
+  });
 
-  ctx.fillStyle = isNight ? '#332920' : '#d6c19c';
-  ctx.fillRect(724, 14, 262, 185);
-  ctx.fillStyle = '#6d4c2c';
-  ctx.beginPath(); ctx.roundRect(790, 40, 165, 48, 8); ctx.fill();
-  ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(840, 46, 40, 32, 5); ctx.fill();
-  ctx.fillStyle = '#ef4444'; ctx.fillRect(850, 52, 6, 4);
-  ctx.fillStyle = '#22c55e'; ctx.fillRect(862, 52, 6, 4);
-  ctx.fillStyle = '#f8fafc';
-  ctx.beginPath(); ctx.arc(900, 66, 6, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(918, 66, 6, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.roundRect(956, 46, 26, 36, 4); ctx.fill();
-  ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(969, 64, 9, 0, Math.PI * 2); ctx.fill();
-
-  for (const s of steam) {
-    ctx.globalAlpha = Math.max(0, s.life * 0.35);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(s.x, s.y, 4 + (1.4 - s.life) * 3, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  ctx.fillStyle = isNight ? '#332920' : '#d8c5a2';
-  ctx.fillRect(14, 14, 262, 185);
-  drawKanbanBoard();
-
-  drawPlant(42, 580); drawPlant(958, 580); drawPlant(302, 55); drawPlant(698, 55);
-}
-
-function drawPlant(x, y) {
-  ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = isNight ? '#166534' : '#15803d';
-  for (let i = 0; i < 6; i++) {
-    const ang = (i * Math.PI) / 3;
-    ctx.beginPath(); ctx.ellipse(x + Math.cos(ang) * 10, y + Math.sin(ang) * 10, 9, 4.5, ang, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
-}
-
-function drawDeskObject(d) {
-  const lx = d.x - d.w / 2, ly = d.y - d.h / 2;
-  const chairY = d.seatSide === 'top' ? d.y - d.h / 2 - 12 : d.y + d.h / 2 + 16;
-
-  if (isNight) {
-    const g = ctx.createRadialGradient(d.x, d.y, 8, d.x, d.y, 85);
-    g.addColorStop(0, 'rgba(251, 191, 36, 0.30)'); g.addColorStop(1, 'rgba(251, 191, 36, 0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, d.y, 85, 0, Math.PI * 2); ctx.fill();
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
   }
 
-  ctx.fillStyle = '#475569';
-  ctx.beginPath(); ctx.roundRect(d.x - 16, chairY - 12, 32, 24, 7); ctx.fill();
-  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5; ctx.stroke();
+  var last = performance.now();
+  function loop(now) {
+    var dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.beginPath(); ctx.roundRect(lx + 4, ly + 6, d.w, d.h, 8); ctx.fill();
+    for (var i = 0; i < agents.length; i++) {
+      var a = agents[i];
+      a.bounce += dt * 5.2;
+      if (a.bubbleTimer > 0) a.bubbleTimer -= dt;
+      var dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.hypot(dx, dy);
+      if (dist > 3) {
+        a.facing = dx >= 0 ? 1 : -1;
+        a.x += (dx / dist) * 65 * dt;
+        a.y += (dy / dist) * 65 * dt;
+      } else if (Math.random() < dt * 0.14) {
+        if (Math.random() < 0.28) { a.tx = 720 + (Math.random() - 0.5) * 40; a.ty = 400; a.bubble = 'Кофе ☕'; a.bubbleTimer = 1.8; }
+        else { a.tx = a.deskX; a.ty = a.deskY; }
+      }
+    }
 
-  ctx.fillStyle = d.id === 'director' ? '#7c4d2b' : d.id === 'reviewer' ? '#6b21a8' : (isNight ? '#8a623c' : '#b88958');
-  ctx.strokeStyle = '#422c17'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(lx, ly, d.w, d.h, 8); ctx.fill(); ctx.stroke();
+    var dpr = window.devicePixelRatio || 1;
+    var cw = canvas.width / dpr, ch = canvas.height / dpr;
+    ctx.clearRect(0, 0, cw, ch);
 
-  ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.roundRect(d.x - 24, d.y - 12, 48, 16, 3); ctx.fill();
-  ctx.fillStyle = d.color;
-  ctx.globalAlpha = isNight ? 0.95 : 0.7 + Math.sin(globalTime * 3 + d.x) * 0.15;
-  ctx.fillRect(d.x - 21, d.y - 9, 42, 10);
-  ctx.globalAlpha = 1;
+    var scale = Math.min(cw / W, ch / H);
+    var ox = (cw - W * scale) / 2, oy = (ch - H * scale) / 2;
+    tr = { scale: scale, ox: ox, oy: oy };
 
-  ctx.fillStyle = isNight ? '#fef08a' : '#cbd5e1';
-  ctx.beginPath(); ctx.arc(lx + 18, d.y - 10, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale);
 
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath(); ctx.roundRect(d.x - 42, ly + d.h - 15, 84, 15, 4); ctx.fill();
-  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9.5px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText(d.name.toUpperCase(), d.x, ly + d.h - 4.5);
-}
+    // Пол
+    ctx.fillStyle = nightMode ? '#2f2720' : '#e6d2b0';
+    roundRect(20, 20, W - 40, H - 40, 18); ctx.fill();
 
-function drawGnome(a) {
-  const s = a.id === 'director' ? 1.25 : a.id === 'reviewer' ? 1.15 : 1.05;
-  const moving = a.path && a.path.length > 0;
-  const hop = Math.abs(Math.sin(a.bounce)) * (a.alertTimer > 0 ? 7 : moving || a.state === 'working' ? 4.5 : 1.2);
-  const px = a.x, py = a.y - hop;
-  const wave = (moving || a.alertTimer > 0) ? Math.sin(globalTime * 14) * 5 * s : 0;
+    // Кофе-зона
+    ctx.fillStyle = '#6d4c2c';
+    roundRect(665, 340, 125, 42, 8); ctx.fill();
+    ctx.fillStyle = '#334155';
+    roundRect(705, 346, 36, 28, 5); ctx.fill();
 
-  ctx.save(); ctx.translate(px, py);
-  ctx.fillStyle = 'rgba(0,0,0,0.32)';
-  ctx.beginPath(); ctx.ellipse(0, hop + 8 * s, 11 * s, 4.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+    // Надпись на стене
+    ctx.fillStyle = nightMode ? 'rgba(255,255,255,0.22)' : 'rgba(60,40,20,0.28)';
+    ctx.font = 'bold 22px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('ЗАВОД REELS • 5 АГЕНТОВ', W / 2, 72);
 
-  if (a.alertTimer > 0) {
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.ellipse(0, hop + 8 * s, 18 * s, 7.5 * s, 0, 0, Math.PI * 2); ctx.stroke();
-  } else if (a.id === selectedAgentId) {
-    ctx.strokeStyle = a.color; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.ellipse(0, hop + 8 * s, 15 * s, 6.5 * s, 0, 0, Math.PI * 2); ctx.stroke();
+    // Столы
+    for (var m = 0; m < agents.length; m++) {
+      var ag = agents[m];
+      if (nightMode) {
+        var g = ctx.createRadialGradient(ag.deskX, ag.deskY - 12, 8, ag.deskX, ag.deskY - 12, 95);
+        g.addColorStop(0, 'rgba(251,191,36,0.28)'); g.addColorStop(1, 'rgba(251,191,36,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(ag.deskX, ag.deskY - 12, 95, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = ag.id === 'reviewer' ? '#6b21a8' : '#a67a4e';
+      ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 2;
+      roundRect(ag.deskX - 72, ag.deskY - 52, 144, 46, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = ag.color; ctx.fillRect(ag.deskX - 20, ag.deskY - 40, 40, 11);
+    }
+
+    // Гномики
+    var sorted = agents.slice().sort(function(p, q) { return p.y - q.y; });
+    for (var n = 0; n < sorted.length; n++) {
+      var p = sorted[n];
+      var s = 1.15;
+      var moving = Math.hypot(p.tx - p.x, p.ty - p.y) > 4;
+      var hop = Math.abs(Math.sin(p.bounce)) * (moving ? 5 : 1.1);
+      var px = p.x, py = p.y - hop;
+
+      ctx.save(); ctx.translate(px, py);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(0, hop + 9 * s, 12 * s, 4.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+      if (p.id === selectedId) {
+        ctx.strokeStyle = p.color; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(0, hop + 9 * s, 18 * s, 7 * s, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = p.color;
+      roundRect(-9 * s, -6 * s, 18 * s, 14 * s, 5 * s); ctx.fill();
+      ctx.scale(p.facing, 1);
+      ctx.fillStyle = '#fde0c2'; ctx.beginPath(); ctx.arc(0, -11 * s, 7 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.moveTo(-6 * s, -8 * s); ctx.quadraticCurveTo(0, 1.5 * s, 6 * s, -8 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = p.hat; ctx.beginPath(); ctx.moveTo(-9.5 * s, -14.5 * s); ctx.lineTo(0, -30 * s); ctx.lineTo(9.5 * s, -14.5 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -30 * s, 2.5 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = nightMode ? '#f8fafc' : '#1e293b';
+      ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(p.name, px, py + 26);
+
+      if (p.bubbleTimer > 0 && p.bubble) {
+        ctx.font = 'bold 11.5px system-ui';
+        var tw = ctx.measureText(p.bubble).width;
+        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = p.color; ctx.lineWidth = 1.6;
+        roundRect(px - tw / 2 - 8, py - 54 * s, tw + 16, 22, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.fillText(p.bubble, px, py - 54 * s + 15);
+      }
+    }
+
+    ctx.restore();
+    requestAnimationFrame(loop);
   }
 
-  ctx.fillStyle = a.color; ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.arc(-10.5 * s, 0 + wave, 3.3 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(10.5 * s, 0 - wave, 3.3 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  ctx.fillStyle = a.color; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.roundRect(-9 * s, -6 * s, 18 * s, 14 * s, 5 * s); ctx.fill(); ctx.stroke();
-
-  ctx.scale(a.facing, 1);
-  ctx.fillStyle = '#fde0c2';
-  ctx.beginPath(); ctx.arc(0, -11 * s, 7 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#f8fafc';
-  ctx.beginPath(); ctx.moveTo(-6 * s, -8 * s); ctx.quadraticCurveTo(0, 1.5 * s, 6 * s, -8 * s); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath(); ctx.arc(-1.8 * s, -11.5 * s, 1.1 * s, 0, Math.PI * 2); ctx.arc(2.8 * s, -11.5 * s, 1.1 * s, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = a.hat;
-  ctx.beginPath(); ctx.moveTo(-9.5 * s, -14.5 * s); ctx.lineTo(0, -30 * s); ctx.lineTo(9.5 * s, -14.5 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(0, -30 * s, 2.4 * s, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-
-  if (a.bubbleTimer > 0 && a.bubble) {
-    ctx.font = 'bold 11px system-ui';
-    const tw = ctx.measureText(a.bubble).width, bw = tw + 14, bh = 20;
-    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = a.color; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.roundRect(px - bw / 2, py - 50 * s, bw, bh, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center';
-    ctx.fillText(a.bubble, px, py - 50 * s + 13.5);
-  }
-}
-
-function draw() {
-  const cw = canvas.width / devicePixelRatio, ch = canvas.height / devicePixelRatio;
-  ctx.clearRect(0, 0, cw, ch);
-  computeView(cw, ch);
-
-  ctx.save();
-  ctx.translate(view.x, view.y);
-  ctx.scale(view.scale, view.scale);
-
-  drawOfficeBase();
-
-  const drawables = [];
-  for (const d of DESKS) drawables.push({ y: d.y + d.h / 2, draw: () => drawDeskObject(d) });
-  for (const a of AGENTS) drawables.push({ y: a.y, draw: () => drawGnome(a) });
-  drawables.sort((a, b) => a.y - b.y);
-  for (const item of drawables) item.draw();
-
-  for (const p of particles) {
-    ctx.globalAlpha = Math.max(0, p.life);
-    ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  ctx.restore();
-}
-
-function loop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000);
-  lastTime = now;
-  update(dt);
-  draw();
+  renderSidebar();
   requestAnimationFrame(loop);
-}
-
-const restored = loadState();
-renderSidebar();
-if (!restored) {
-  addLog('Ревизор', '#e879f9', 'Привет! Я 12-й гномик — <b>Ревизор</b>. Я проверяю работу коллег и качество речи. Если ответ прозвучал чисто через <b>Gemini TTS</b>, я подойду, поздравлю и автоматически сохраню аудио в кэш!');
-}
-requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
